@@ -1,0 +1,8 @@
+{
+  "name": "QuizIT",
+  "description": "AI-powered STEM learning assistant aligned with UN SDG 4 that transforms lecture notes into structured practice quizzes with verified step-by-step explanations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
