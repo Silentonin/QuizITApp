@@ -1,4 +1,4 @@
-export type AppView = 'studio' | 'quiz' | 'summary' | 'schema';
+export type AppView = 'studio' | 'quiz' | 'summary';
 
 interface TopNavProps {
   activeView: AppView;
@@ -19,7 +19,6 @@ export function TopNav({
     { id: 'studio', label: 'Study Studio', enabled: true },
     { id: 'quiz', label: 'Active Quiz', enabled: hasQuiz },
     { id: 'summary', label: 'Results', enabled: hasQuiz && quizCompleted },
-    { id: 'schema', label: 'JSON & Audit', enabled: hasQuiz },
   ];
 
   return (

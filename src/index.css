@@ -11,10 +11,30 @@
     font-family: var(--font-sans);
     background-color: #F8FAFC;
     color: #0F172A;
+    cursor: default;
+    caret-color: transparent;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
+  }
+
+  button:not(:disabled),
+  a[href],
+  [role="button"]:not([aria-disabled="true"]),
+  input[type="range"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  textarea:not(:disabled):not([readonly]),
+  input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(:disabled):not([readonly]),
+  [contenteditable="true"] {
+    cursor: text;
+    caret-color: auto;
   }
 }
 

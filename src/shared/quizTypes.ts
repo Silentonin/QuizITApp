@@ -105,8 +105,11 @@ export interface UserAnswerRecord {
   gradingFeedback?: string;
 }
 
+export const MIN_QUESTION_COUNT = 1;
+export const MAX_QUESTION_COUNT = 12;
+
 export const QuizConfigSchema = z.object({
-  questionCount: z.number().int().min(1).max(12),
+  questionCount: z.number().int().min(MIN_QUESTION_COUNT).max(MAX_QUESTION_COUNT),
   difficulty: z.enum(['foundational', 'intermediate', 'advanced']),
   questionTypes: z.enum(['mixed', 'multiple_choice', 'true_false', 'problem_solving']),
   focusNote: z.string().max(400).optional(),

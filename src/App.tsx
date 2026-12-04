@@ -17,7 +17,6 @@ import {
 } from './components/StudioWorkspace.tsx';
 import { ActiveQuizView } from './components/ActiveQuizView.tsx';
 import { QuizSummaryView } from './components/QuizSummaryView.tsx';
-import { JsonSchemaView } from './components/JsonSchemaView.tsx';
 
 const DEFAULT_CONFIG: QuizConfig = {
   questionCount: 5,
@@ -218,8 +217,6 @@ export default function App() {
             onBackToStudio={() => setActiveView('studio')}
           />
         )}
-
-        {activeView === 'schema' && quiz && <JsonSchemaView quiz={quiz} />}
       </main>
 
       <footer className="border-t border-[#E2E8F0] bg-[#FFFFFF] py-5 px-4 sm:px-6 mt-12">

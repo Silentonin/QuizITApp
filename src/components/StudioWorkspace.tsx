@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
 import {
   AlertTriangle,
@@ -10,11 +10,13 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type {
-  DifficultyLevel,
-  QuestionTypePreference,
-  QuizConfig,
-  ValidatedQuizPackage,
+import {
+  MAX_QUESTION_COUNT,
+  MIN_QUESTION_COUNT,
+  type DifficultyLevel,
+  type QuestionTypePreference,
+  type QuizConfig,
+  type ValidatedQuizPackage,
 } from '../shared/quizTypes.ts';
 import { SAMPLE_LECTURE_NOTES } from '../shared/sampleNotes.ts';
 import { MathText } from './MathText.tsx';
@@ -67,6 +69,61 @@ export function StudioWorkspace({
   const [isDragging, setIsDragging] = useState(false);
   const [isExtractingFile, setIsExtractingFile] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [questionCountInput, setQuestionCountInput] = useState(String(config.questionCount));
+  const [countLimitNotice, setCountLimitNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setQuestionCountInput(String(config.questionCount));
+  }, [config.questionCount]);
+
+  function clampQuestionCount(value: number): number {
+    return Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, Math.round(value)));
+  }
+
+  function handleQuestionCountTextChange(raw: string) {
+    const digitsOnly = raw.replace(/\D+/g, '');
+    setQuestionCountInput(digitsOnly);
+
+    if (digitsOnly === '') {
+      setCountLimitNotice(null);
+      return;
+    }
+
+    const parsed = Number.parseInt(digitsOnly, 10);
+    if (!Number.isFinite(parsed)) return;
+
+    if (parsed > MAX_QUESTION_COUNT) {
+      setCountLimitNotice(`Capped at ${MAX_QUESTION_COUNT} questions to stay within API limits.`);
+      setQuestionCountInput(String(MAX_QUESTION_COUNT));
+      onChangeConfig({ ...config, questionCount: MAX_QUESTION_COUNT });
+    } else if (parsed < MIN_QUESTION_COUNT) {
+      setCountLimitNotice(`Minimum is ${MIN_QUESTION_COUNT} question.`);
+    } else {
+      setCountLimitNotice(null);
+      onChangeConfig({ ...config, questionCount: parsed });
+    }
+  }
+
+  function commitQuestionCountInput() {
+    if (questionCountInput.trim() === '') {
+      setQuestionCountInput(String(config.questionCount));
+      setCountLimitNotice(null);
+      return;
+    }
+    const parsed = Number.parseInt(questionCountInput, 10);
+    const clamped = Number.isFinite(parsed)
+      ? clampQuestionCount(parsed)
+      : config.questionCount;
+    if (Number.isFinite(parsed) && parsed !== clamped) {
+      setCountLimitNotice(
+        `Adjusted to ${clamped} (${MIN_QUESTION_COUNT}–${MAX_QUESTION_COUNT} limit).`
+      );
+    }
+    setQuestionCountInput(String(clamped));
+    if (clamped !== config.questionCount) {
+      onChangeConfig({ ...config, questionCount: clamped });
+    }
+  }
 
   const wordCount = notesText.trim() ? notesText.trim().split(/\s+/).length : 0;
   const charCount = notesText.length;
@@ -162,7 +219,7 @@ export function StudioWorkspace({
           Turn complex lecture notes into step-by-step STEM practice
         </h1>
         <p className="text-base text-[#475569] leading-relaxed">
-          Upload documents or paste your course material. Every generated question is grounded strictly in your notes, validated against a structured JSON schema, and paired with clear solution steps.
+          Upload documents or paste your course material. Every generated question is grounded strictly in your notes, checked for accuracy, and paired with clear solution steps.
         </p>
       </section>
 
@@ -351,29 +408,63 @@ export function StudioWorkspace({
           </div>
 
           {/* Quiz Length */}
-          <div className="space-y-2">
-            <span className="block text-xs font-medium text-[#475569]">
-              Question Count
-            </span>
-            <div className="grid grid-cols-4 gap-1 p-1 bg-[#F1F5F9] rounded-lg">
-              {[3, 5, 8, 10].map((count) => {
-                const active = config.questionCount === count;
-                return (
-                  <button
-                    key={count}
-                    type="button"
-                    onClick={() => onChangeConfig({ ...config, questionCount: count })}
-                    className={`py-2 text-sm font-medium rounded-md transition-colors tabular-nums cursor-pointer ${
-                      active
-                        ? 'bg-[#FFFFFF] text-[#0F172A] shadow-xs'
-                        : 'text-[#475569] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    {count}
-                  </button>
-                );
-              })}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="question-count-input"
+                className="text-xs font-medium text-[#475569]"
+              >
+                Question Count
+              </label>
+              <span className="text-xs text-[#64748B] font-mono tabular-nums">
+                Limit: {MIN_QUESTION_COUNT}–{MAX_QUESTION_COUNT}
+              </span>
             </div>
+            <div className="flex items-center gap-3">
+              <div className="flex-1 space-y-1">
+                <input
+                  id="question-count-slider"
+                  type="range"
+                  min={MIN_QUESTION_COUNT}
+                  max={MAX_QUESTION_COUNT}
+                  step={1}
+                  value={config.questionCount}
+                  aria-label="Question Count Slider"
+                  onChange={(e) => {
+                    const next = clampQuestionCount(Number(e.target.value));
+                    setCountLimitNotice(null);
+                    setQuestionCountInput(String(next));
+                    onChangeConfig({ ...config, questionCount: next });
+                  }}
+                  className="w-full h-2 accent-[#0284C7] bg-[#E2E8F0] rounded-lg"
+                />
+                <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#64748B]">
+                  <span>{MIN_QUESTION_COUNT}</span>
+                  <span>{Math.ceil((MIN_QUESTION_COUNT + MAX_QUESTION_COUNT) / 2)}</span>
+                  <span>{MAX_QUESTION_COUNT}</span>
+                </div>
+              </div>
+              <input
+                id="question-count-input"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={2}
+                value={questionCountInput}
+                aria-label="Question Count Input"
+                onChange={(e) => handleQuestionCountTextChange(e.target.value)}
+                onBlur={commitQuestionCountInput}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    commitQuestionCountInput();
+                  }
+                }}
+                className="w-16 min-h-[40px] rounded-lg border border-[#CBD5E1] bg-[#FFFFFF] px-2.5 py-1.5 text-center font-mono text-sm font-semibold text-[#0F172A] tabular-nums focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15 shrink-0"
+              />
+            </div>
+            {countLimitNotice && (
+              <p className="text-[11px] text-[#B45309]">{countLimitNotice}</p>
+            )}
           </div>
 
           {/* Difficulty */}
@@ -506,7 +597,7 @@ export function StudioWorkspace({
           </button>
 
           <p className="text-xs text-[#64748B] leading-relaxed">
-            Strict schema mode enabled. Gemini verifies calculations and flags insufficient source notes automatically.
+            Questions are strictly grounded in your uploaded notes and automatically flagged if key details are missing.
           </p>
         </aside>
       </div>

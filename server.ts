@@ -37,6 +37,28 @@ const upload = multer({
   },
 });
 
+function handleSingleFileUpload(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+) {
+  upload.single('file')(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+    if (err instanceof multer.MulterError) {
+      const message =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'File exceeds the 10 MB upload limit.'
+          : `Upload error: ${err.message}`;
+      res.status(400).json({ error: message, code: err.code });
+      return;
+    }
+    res.status(400).json({ error: 'Failed to process uploaded file.' });
+  });
+}
+
 function getFileExtension(fileName: string): string {
   const ext = path.extname(fileName || '').toLowerCase();
   return ext;
@@ -97,7 +119,7 @@ async function createApp() {
     res.json({ ok: true });
   });
 
-  app.post('/api/notes/extract', upload.single('file'), async (req, res) => {
+  app.post('/api/notes/extract', handleSingleFileUpload, async (req, res) => {
     try {
       if (!req.file) {
         res.status(400).json({ error: 'No file was provided.' });
@@ -142,7 +164,7 @@ async function createApp() {
     }
   });
 
-  app.post('/api/quiz/generate', upload.single('file'), async (req, res) => {
+  app.post('/api/quiz/generate', handleSingleFileUpload, async (req, res) => {
     try {
       const rawNotes = typeof req.body?.notesText === 'string' ? req.body.notesText : '';
       let rawConfig: unknown = req.body?.config;
